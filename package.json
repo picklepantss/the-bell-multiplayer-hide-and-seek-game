@@ -1,0 +1,17 @@
+{
+  "name": "the-bell",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The Bell - a four-player game of hide-and-seek in a forgotten garden",
+  "scripts": {
+    "start": "node server/server.js",
+    "test": "node --test tests/rules.test.mjs tests/server.test.mjs",
+    "analyse": "node tools/analyse.mjs",
+    "playtest": "node tools/playtest.mjs",
+    "world": "node tools/export-map.mjs && python blender/textures.py && python blender/world.py && python blender/characters.py",
+    "build": "node tools/build.mjs"
+  },
+  "dependencies": { "three": "0.180.0", "ws": "^8.18.0" },
+  "devDependencies": { "@fontsource/almendra": "^5.0.0", "@fontsource/almendra-sc": "^5.0.0" }
+}

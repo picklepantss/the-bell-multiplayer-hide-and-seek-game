@@ -1,0 +1,8 @@
+<!DOCTYPE html><meta charset="utf-8"><body style="margin:0;background:#000"><script type="importmap">{"imports":{"three":"../vendor/three.module.min.js"}}</script>
+<script type="module">
+import * as THREE from 'three'; import { buildWorld } from '../client/world3d.js'; import { loadPeople, Person } from '../client/people.js';
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.outputColorSpace = THREE.LinearSRGBColorSpace; r.setSize(innerWidth, innerHeight); document.body.append(r.domElement);
+const s = new THREE.Scene(), c = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, .08, 220); const w = await buildWorld(s, '../'); await loadPeople('../'); const P = {};
+window.pose = (list) => { for (const k in P) P[k].dispose(); list.forEach((l, i) => { const p = P[i] = new Person(s, l.c); p.setSeeker(!!l.m); p.base = l.e; const sp = l.v || 0; let T = 0; for (let n = 0; n < (l.n || 60); n++) { T += 1 / 60; const q = sp * (T - (l.n || 60) / 60); if (l.sw && n === (l.n || 60) - 14) p.swipe = 1; p.ring = l.ring || 0; p.update(1 / 60, { x: l.x + Math.sin(l.yaw) * q, y: l.y || 0, z: l.z + Math.cos(l.yaw) * q, yaw: l.yaw, crouch: l.cr, state: l.st || 0 }, null, !n); } }); };
+window.shot = (x, y, z, tx, ty, tz, fov) => { c.fov = fov || 52; c.updateProjectionMatrix(); c.position.set(x, y, z); c.lookAt(tx, ty, tz); w.update(3, c, innerHeight / 500); r.render(s, c); return [r.info.render.calls, r.info.render.triangles]; }; window.ready = 1;
+</script>

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Bell</title>
+<meta name="claude:search" content="The Bell is a 3D multiplayer game of hide-and-seek and rescue for four players, set in an old estate garden at dusk. One masked Seeker hunts three Hiders; captured players wait in an aviary until a friend rings the bronze bell. Play alone with bots or with friends using a garden name. Looks like a lost PlayStation 2 era storybook adventure; plays like Kick the Can or tag.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="stylesheet" href="client/style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="view" aria-label="The garden"></canvas>
+<div id="shade"></div>
+<main id="menu" hidden>
+  <header><h1>The Bell</h1><p>A game for four, before it gets too dark</p></header>
+  <nav id="home">
+    <button id="b-solo">Play alone, with bots</button>
+    <button id="b-friends">Play with friends</button>
+    <button id="b-how">How it’s played</button>
+    <button id="b-set">Settings</button>
+  </nav>
+  <section id="p-who" class="panel" hidden><h2>Who are you this evening?</h2><div id="cast"></div><button id="b-go" class="main">Into the garden</button><button class="back">Back</button></section>
+  <section id="p-friends" class="panel" hidden><h2>Play with friends</h2>
+    <label for="i-name">Your name</label><input id="i-name" maxlength="14" autocomplete="off" spellcheck="false" placeholder="What they call you">
+    <button id="b-host" class="main">Open a new garden</button>
+    <label for="i-code">Or join a friend’s garden</label><div class="row"><input id="i-code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Four letters"><button id="b-join">Join</button></div><p id="netmsg" role="status"></p><button class="back">Back</button></section>
+  <section id="p-lobby" class="panel" hidden><h2>The garden is called <b id="code"></b></h2><p id="lobbyhelp">Tell your friends the name. Bots fill the empty places.</p><div id="seats"></div><button id="b-begin" class="main">Begin the evening</button><p id="waiting">Waiting for your host to begin.</p><button class="back">Leave</button></section>
+  <section id="p-how" class="panel" hidden><h2>How it’s played</h2>
+    <p>One of you wears the mask and counts to twenty. The other three hide.</p>
+    <p>Get tagged and you wait in the old aviary, beside the bell. Anyone still free can creep in and pull the rope. It takes about a second, everybody hears it, and every captive goes free.</p>
+    <p>When four minutes are up, each Hider scores a point for every Hider still free, so a friend left in the aviary costs you too. The Seeker scores a point for each captive. Catch all three and the round ends at once. Everyone takes a turn in the mask.</p>
+    <p>Walk and you’re quiet. Run and you’re heard. Crouch and you can slip through the low holes. You only see somebody if your character could, so peering round corners with the camera won’t help you.</p>
+    <dl id="keys"></dl><button class="back">Back</button></section>
+  <section id="p-set" class="panel" hidden><h2>Settings</h2><label for="s-vol">Sound</label><input id="s-vol" type="range" min="0" max="1" step=".05"><label for="s-sens">Look speed</label><input id="s-sens" type="range" min=".3" max="2.2" step=".05"><button class="back">Back</button></section>
+</main>
+<div id="hud" hidden>
+  <div id="friends"></div>
+  <svg id="candle" viewBox="0 0 40 92" role="timer" aria-label="Time left"><rect id="wax" x="13" y="24" width="14" height="51" fill="#eadcb4"/><g id="wick"><path id="flame" d="M20 2c7 9 8 13 5 18-2 4-8 4-10 0-3-5 0-10 5-18z" fill="#ffc766"/><path d="M13 25q7-3 14 0v7c-2 3-3-2-5 1s-3 5-5 1-2-1-4 1z" fill="#fff3cf"/></g><path d="M5 74h30l-4 9H9z" fill="#8a6330"/><path d="M5 74h30v3H5z" fill="#c79a4c"/></svg>
+  <p id="say" role="status"></p><p id="count"></p><p id="hint"></p><div id="prompt" hidden><span id="ptext"></span><i id="pull"></i></div>
+</div>
+<div id="card" hidden></div>
+<div id="pads" hidden><div id="stick"><i></i></div><button id="t-act" aria-label="Act"></button><button id="t-door" aria-label="Open or close"></button><button id="t-crouch" aria-label="Crouch"><svg viewBox="0 0 24 24"><path d="M4 9l8 7 8-7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><button id="t-pause" hidden aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+<div id="pause" hidden><button id="b-resume">Back to the garden</button><button id="b-pset">Settings</button><button id="b-leave">Go home</button></div>
+<div id="load"><p>The Bell</p><i id="bar"></i><small id="loadmsg">Lighting the lanterns</small></div>
+<script type="module" src="client/main.js"></script>
+</body>
+</html>
