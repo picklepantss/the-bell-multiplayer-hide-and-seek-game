@@ -3,6 +3,8 @@
 //   Socket - the Node server is the authority
 //   Room   - on a shared claude.ai page, one friend's browser is the authority
 import { Session, TICK } from '../shared/session.js';
+// Filled in by tools/build.mjs: empty means the server this page came from, 'none' means bots only
+export const SERVER = document.querySelector('meta[name="bell-server"]')?.content || '';
 const uid = n => Array.from({ length: n }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random() * 24)]).join('');
 
 // Timers that keep going when a host switches tabs
@@ -20,7 +22,7 @@ export class Socket {
     this.kind = 'socket'; this.delay = 0.1; this.tries = 0; this.me = me; this.code = code; this.open();
   }
   open() {
-    const ws = this.ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
+    const ws = this.ws = new WebSocket(SERVER || `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
     ws.onopen = () => ws.send(JSON.stringify({ k: 'join', room: this.code, token: this.token, ...this.me }));
     ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch { return; } if (m.k === 's') this.onview(m); else if (m.k === 'hi') { this.code = m.room; this.token = m.token; this.tries = 0; this.fresh = true; this.onready?.(m.room); } else if (m.k === 'no') { this.dead = true; this.onfail?.(m.why); } };
     ws.onclose = () => { if (this.dead) return; if (this.tries++ < 6 && (this.token || this.tries < 2)) { this.onnote?.('Finding the way back in…'); setTimeout(() => !this.dead && this.open(), 500 * this.tries); } else { this.dead = true; this.onfail?.(this.token ? 'The connection was lost.' : 'The garden can’t be reached from here.'); } };

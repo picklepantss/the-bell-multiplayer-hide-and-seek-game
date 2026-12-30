@@ -23,6 +23,20 @@ npm start            # http://localhost:8080
 | Door, bell rope | E (hold at the bell) | button | A or X |
 | Tag | click | button | A |
 
+## The website
+
+Every push to `main` is tested, built and put on GitHub Pages by `.github/workflows/deploy.yml`:
+https://picklepantss.github.io/the-bell-multiplayer-hide-and-seek-game/
+
+```
+npm run build                  # dist/, for any static host; stops if a file is missing
+node tools/check-site.mjs      # plays dist/ in a browser under a sub-path (needs Playwright)
+```
+
+GitHub Pages only serves files, so that site is for playing with bots. To let friends meet there, run
+`npm start` on a host with HTTPS and set the repository variable `BELL_SERVER` (Settings > Secrets and
+variables > Actions > Variables) to its address, such as `wss://my-server.example/ws`.
+
 ## How it fits together
 
 ```

@@ -7,7 +7,7 @@ import { buildWorld, U } from './world3d.js';
 import { loadPeople, Person } from './people.js';
 import { Sound } from './audio.js';
 import { Input } from './input.js';
-import { Local, Socket, Room } from './net.js';
+import { Local, Socket, Room, SERVER } from './net.js';
 
 const $ = i => document.getElementById(i), show = (e, v) => { (typeof e === 'string' ? $(e) : e).hidden = !v; }, BASE = new URL('..', import.meta.url).href;
 const store = { get(k, d) { try { return localStorage.getItem('bell.' + k) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('bell.' + k, v); } catch { } } };
@@ -114,7 +114,7 @@ let lobbyKey = ''; function lobby() { const k = JSON.stringify([view.who, view.i
 function connect(n) { net?.close(); reset(); net = n; n.onview = v => { if (net === n) onview(v); }; n.onfail = w => { if (net !== n) return; home(); open('p-friends'); $('netmsg').textContent = w; }; n.onnote = w => mode === 'play' ? say(w, 2) : ($('netmsg').textContent = w); n.onready = c => { if (mode === 'play') return; mode = 'lobby'; $('code').textContent = c; lobbyKey = ''; open('p-lobby'); }; }
 const enterGarden = () => { mode = 'play'; show('menu', false); $('menu').classList.remove('over'); show('hud', true); show('pads', true); show('t-pause', true); input.enabled = true; input.setTouch(input.touch); people.forEach(p => p.vis = 0); hintT = 16; if (!input.touch) { try { canvas.requestPointerLock?.()?.catch?.(() => {}); } catch { } } };
 function home() { net?.close(); net = null; reset(); mode = 'menu'; input.enabled = false; input.release(); document.exitPointerLock?.(); for (const k of ['hud', 'pads', 't-pause', 'card', 'pause']) show(k, false); $('friends').dataset.k = ''; show('menu', true); $('menu').classList.remove('over'); open(null); U.cut.value.w = 0; U.under.value = 0; $('shade').style.opacity = 0; people.forEach(p => { p.setSeeker(false); p.caught = 0; }); }
-$('b-solo').onclick = () => { castRow($('cast'), true); open('p-who'); }; $('b-how').onclick = () => open('p-how'); $('b-set').onclick = () => open('p-set'); $('b-friends').onclick = () => { $('i-name').value = store.get('name', ''); $('netmsg').textContent = ''; open('p-friends'); };
+$('b-solo').onclick = () => { castRow($('cast'), true); open('p-who'); }; $('b-how').onclick = () => open('p-how'); $('b-set').onclick = () => open('p-set'); $('b-friends').onclick = () => { $('i-name').value = store.get('name', ''); $('netmsg').textContent = ''; const alone = SERVER === 'none' && !window.claude?.use; show('alone', alone); show('meet', !alone); open('p-friends'); };
 $('b-go').onclick = () => { connect(new Local({ name: 'You', char: choice })); net.send({ start: 1 }); enterGarden(); };
 const who = () => { const n = $('i-name').value.trim(); store.set('name', n); return { name: n, char: choice }; };
 async function friends(code) { if (code !== undefined && code.length !== 4) { $('netmsg').textContent = 'A garden’s name has four letters.'; return; } const id = who(); $('netmsg').textContent = 'Opening the gate…'; if (window.claude?.use) { const api = await roomApi; if (!api) { $('netmsg').textContent = 'Friends can only join when this page is shared with them and they are signed in.'; return; } connect(new Room(api, id, code)); } else connect(new Socket(id, code)); }

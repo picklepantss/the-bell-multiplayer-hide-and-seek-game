@@ -5,6 +5,8 @@
 <title>The Bell</title>
 <meta name="claude:search" content="The Bell is a 3D multiplayer game of hide-and-seek and rescue for four players, set in an old estate garden at dusk. One masked Seeker hunts three Hiders; captured players wait in an aviary until a friend rings the bronze bell. Play alone with bots or with friends using a garden name. Looks like a lost PlayStation 2 era storybook adventure; plays like Kick the Can or tag.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="bell-server" content="">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2310142a'/%3E%3Cpath d='M16 5c5 0 7 4 7 9 0 4 1 6 3 8H6c2-2 3-4 3-8 0-5 2-9 7-9z' fill='%23e0a94a'/%3E%3Ccircle cx='16' cy='25' r='2.6' fill='%23c4893a'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="client/style.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
@@ -20,10 +22,10 @@
     <button id="b-set">Settings</button>
   </nav>
   <section id="p-who" class="panel" hidden><h2>Who are you this evening?</h2><div id="cast"></div><button id="b-go" class="main">Into the garden</button><button class="back">Back</button></section>
-  <section id="p-friends" class="panel" hidden><h2>Play with friends</h2>
+  <section id="p-friends" class="panel" hidden><h2>Play with friends</h2><p id="alone" hidden>Friends can’t meet in this copy of the garden: it has no server to bring them together. You can still play a full evening with bots.</p><div id="meet">
     <label for="i-name">Your name</label><input id="i-name" maxlength="14" autocomplete="off" spellcheck="false" placeholder="What they call you">
     <button id="b-host" class="main">Open a new garden</button>
-    <label for="i-code">Or join a friend’s garden</label><div class="row"><input id="i-code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Four letters"><button id="b-join">Join</button></div><p id="netmsg" role="status"></p><button class="back">Back</button></section>
+    <label for="i-code">Or join a friend’s garden</label><div class="row"><input id="i-code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Four letters"><button id="b-join">Join</button></div><p id="netmsg" role="status"></p></div><button class="back">Back</button></section>
   <section id="p-lobby" class="panel" hidden><h2>The garden is called <b id="code"></b></h2><p id="lobbyhelp">Tell your friends the name. Bots fill the empty places.</p><div id="seats"></div><button id="b-begin" class="main">Begin the evening</button><p id="waiting">Waiting for your host to begin.</p><button class="back">Leave</button></section>
   <section id="p-how" class="panel" hidden><h2>How it’s played</h2>
     <p>One of you wears the mask and counts to twenty. The other three hide.</p>
