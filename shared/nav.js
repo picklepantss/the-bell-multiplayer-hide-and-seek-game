@@ -30,6 +30,9 @@ const at = (i, j) => cells.get(j * 1000 + i);
       n.links.push({ to: m.id, d: Math.hypot(di, dj) * S * (n.low || m.low ? 1.8 : 1) });
     }
   }
+  // which outer garden each step belongs to, so a railed-off one can be left out
+  const one = GARDEN.wings.map((_, i) => ({ ...open, shut: 1 << i })); for (const n of nodes) { n.wing = 0; n.rail = 0; if (n.y > -1) for (const o of one) if (blocked(n.x, n.z, n.y + CFG.step, n.y + CFG.crouchH, o, 0.3)) n.rail |= o.shut; }
+  GARDEN.wings.forEach((w, i) => { const s = nearest(w.at[0], 0, w.at[1]), q = [s]; s.wing = 1 << i; while (q.length) { const n = q.pop(); for (const l of n.links) { const m = nodes[l.to]; if (!m.wing && !m.rail) { m.wing = 1 << i; q.push(m); } } } });
   for (const n of nodes) if (n.links.length < 8) n.near = 1; // hugging a wall
   // the one-way drop from the broken balustrade
   const a = nearest(-5.6, 2.7, -22.8), b = nearest(-5.6, 0, -21.6); if (a && b) a.links.push({ to: b.id, d: 1.5 });
@@ -39,9 +42,10 @@ export function nearest(x, y, z) {
   for (let r = 0; r < 6; r++) { for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) { if (Math.max(Math.abs(a), Math.abs(b)) !== r) continue; const c = at(i + a, j + b); if (c) for (const n of c) { const d = (n.x - x) ** 2 + (n.z - z) ** 2 + (n.y - y) ** 2 * 6; if (d < bd) { bd = d; best = n; } } } if (best && bd < (r * S) ** 2 + 1) break; }
   return best;
 }
+export const wingAt = (x, y, z) => nearest(x, y, z)?.wing || 0;
 let mark = 0;
 // cost(node) lets a frightened bot bend its route around where it thinks the Seeker is
-export function path(ax, ay, az, bx, by, bz, cost) {
+export function path(ax, ay, az, bx, by, bz, cost, shut = 0) {
   const s = nearest(ax, ay, az), e = nearest(bx, by, bz); if (!s || !e) return null; mark++;
   const heap = [s]; s.g = 0; s.f = 0; s.from = -1; s.mark = mark; s.done = 0;
   const up = i => { while (i) { const p = (i - 1) >> 1; if (heap[p].f <= heap[i].f) break;[heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
@@ -51,7 +55,7 @@ export function path(ax, ay, az, bx, by, bz, cost) {
     const n = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; down(0); }
     if (n.done === mark) continue; n.done = mark; if (n === e) break;
     for (const l of n.links) {
-      const m = nodes[l.to], g = n.g + l.d * (1 + m.near * 0.25) + (cost ? cost(m) * l.d : 0);
+      const m = nodes[l.to]; if (shut & (m.wing | m.rail)) continue; const g = n.g + l.d * (1 + m.near * 0.25) + (cost ? cost(m) * l.d : 0);
       if (m.mark === mark && g >= m.g) continue; m.mark = mark; m.g = g; m.from = n.id;
       m.f = g + Math.hypot(m.x - e.x, m.z - e.z) + Math.abs(m.y - e.y) * 0.5; heap.push(m); up(heap.length - 1);
     }

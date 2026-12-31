@@ -2,13 +2,14 @@
 export const CFG = {
   hideTime: 20,          // seconds of head start
   roundTime: 240,        // seconds of seeking
-  roundEndTime: 9,       // pause between rounds
+  roundEndTime: 15,      // pause between rounds, long enough for the story
   matchEndTime: 30,
   rounds: 4,             // everyone seeks once
+  wingsShut: 3,          // how many of the four outer gardens are railed off each evening
 
   // metres per second
   walk: 2.3, run: 4.7, crouch: 1.35,
-  seekerWalk: 2.5, seekerRun: 5.0, seekerCrouch: 1.35,
+  seekerWalk: 2.5, seekerRun: 4.5,  seekerCrouch: 1.35,
   accel: 30, friction: 24, gravity: 15,
 
   radius: 0.28, standH: 1.36, crouchH: 0.78, step: 0.42,
@@ -24,6 +25,15 @@ export const CFG = {
   scatterTime: 4,        // freed players can't be tagged this long
   actReach: 1.5,
   rewindMax: 0.2,        // lag compensation ceiling, seconds
+
+  // calling out, on purpose
+  callCooldown: 1.3, hearGiggle: 17, hearRattle: 22, hearHum: 19,
+  // and not on purpose: the Seeker is so close that a laugh starts to rise
+  tickleReach: 4.2, tickleStill: 0.17, tickleMove: 0.5, tickleFade: 0.3, hearSnort: 6.5,
+
+  homeAfter: 45,         // seconds of seeking before home opens
+  homeAway: 11,          // you must have been at least this far from the bell this round
+  homePoints: 1,         // for touching the bell post once home is open, once a round
 
   // how far a footstep carries, before the surface has its say
   hear: { crouch: 1.6, walk: 5, run: 16 },

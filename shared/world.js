@@ -20,11 +20,12 @@ function insert(s) {
 }
 for (const s of GARDEN.solids) insert(prep(s));
 
-// Things that open and close. `dyn` = { doors: bitmask of open doors, cage: locked?, gate: house door shut? }
+// Things that open and close. `dyn` = { doors: bitmask of open doors, cage: locked?, gate: house door shut?, shut: bitmask of wings railed off }
 GARDEN.doors.forEach((d, i) => {
   const a = d.dir * Math.PI / 180;
   insert(prep({ t: 'b', k: 'door', x: d.x + Math.cos(a) * d.w / 2, z: d.z + Math.sin(a) * d.w / 2, hx: d.w / 2, hz: 0.07, y0: d.y || 0, y1: (d.y || 0) + d.h, r: a, see: d.see, dyn: d.locked ? 'gate' : 'door', bit: 1 << i }));
 });
+for (const r of GARDEN.rails) insert(prep({ t: 'b', k: 'rail', x: (r.x0 + r.x1) / 2, z: (r.z0 + r.z1) / 2, hx: Math.hypot(r.x1 - r.x0, r.z1 - r.z0) / 2, hz: 0.06, y0: 0, y1: r.h, r: Math.atan2(r.z1 - r.z0, r.x1 - r.x0), see: 1, dyn: 'rail', bit: r.mask }));
 { // aviary bars: a ring of slim panels, two of which swing open when it is empty
   const C = GARDEN.cage, n = 14;
   for (let i = 0; i < n; i++) {
@@ -33,8 +34,8 @@ GARDEN.doors.forEach((d, i) => {
     insert(prep({ t: 'b', k: 'bars', x: C.x + Math.cos(a) * C.rad, z: C.z + Math.sin(a) * C.rad, hx: Math.PI * C.rad / n + 0.02, hz: 0.06, y0: 0, y1: 2.6, r: a + Math.PI / 2, see: 1, dyn: inDoor ? 'cage' : 0 }));
   }
 }
-const active = (s, dyn) => !s.dyn || (s.dyn === 'door' ? !(dyn.doors & s.bit) : s.dyn === 'gate' ? dyn.gate : dyn.cage);
-export const defaultDyn = () => ({ doors: GARDEN.doors.reduce((m, d, i) => m | (d.open ? 1 << i : 0), 0), cage: false, gate: true });
+const active = (s, dyn) => !s.dyn || (s.dyn === 'door' ? !(dyn.doors & s.bit) : s.dyn === 'gate' ? dyn.gate : s.dyn === 'rail' ? dyn.shut & s.bit : dyn.cage);
+export const defaultDyn = () => ({ doors: GARDEN.doors.reduce((m, d, i) => m | (d.open ? 1 << i : 0), 0), cage: false, gate: true, shut: 0 });
 
 // ---- floors ------------------------------------------------------------
 const inHole = (x, z) => { for (const h of GARDEN.holes) if (x > h.x0 && x < h.x1 && z > h.z0 && z < h.z1) return true; return false; };
@@ -153,7 +154,7 @@ export function raycast(ox, oy, oz, tx, ty, tz, dyn, mode = 'see') {
     const c = cellOf(ox + dx * t, oz + dz * t); if (!c) continue;
     for (const s of c) {
       if (s.stamp === stamp) continue; s.stamp = stamp;
-      if ((see && s.see) || (cam && (s.k === 'bars' || s.k === 'column' || s.k === 'small' || s.k === 'trunk')) || !active(s, dyn)) continue;
+      if ((see && s.see) || (cam && (s.k === 'bars' || s.k === 'rail' || s.k === 'column' || s.k === 'small' || s.k === 'trunk')) || !active(s, dyn)) continue;
       const h = s.t === 'c' ? rayCyl(s, ox, oy, oz, dx, dy, dz) : rayBox(s, ox, oy, oz, dx, dy, dz);
       if (h < best) best = h;
     }

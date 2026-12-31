@@ -22,6 +22,17 @@ npm start            # http://localhost:8080
 | Crouch | C | arrow button | B |
 | Door, bell rope | E (hold at the bell) | button | A or X |
 | Tag | click | button | A |
+| Giggle, call for help, or hum | Q | face button | Y |
+
+## The rules that make it a game
+
+- **Three of the four outer gardens are railed off each evening**, a different three each time. The whole
+  estate is too big for four; this keeps people crossing paths.
+- **Giggle** to tease the Seeker or draw them off. When the Seeker is very close a laugh rises by itself;
+  keep still and you can hold it in for eight seconds or so.
+- **Home** opens after 45 seconds. A Hider who has been out in the garden and touches the bell post uncaught
+  wins a point, once a round, and everybody hears it.
+- **The story**: each round ends with a map of where everyone went and the closest shaves.
 
 ## The website
 
@@ -57,12 +68,14 @@ everybody, limits how much time a client may spend, judges tags (reach, facing, 
 
 ## Tuning
 
-Every number is in `shared/config.js`: round length, speeds, tag reach, ring time, scatter time, hearing.
+Every number is in `shared/config.js`: round length, speeds, tag reach, ring time, scatter time, hearing,
+how many gardens are shut (`wingsShut`), when home opens and how fast a laugh rises.
 
 ```
 npm test                                             # rules, cheating, a real 4-socket game
+node tools/garden.mjs 12                             # is the garden helping? distances, exits, meetings, close shaves
 node tools/analyse.mjs --map                         # is every place reachable? can the bell be camped?
-node tools/playtest.mjs 12 5 seekerRun=5.2 roundTime=210   # 48 bot rounds, seed 5, two settings changed
+node tools/playtest.mjs 12 5 seekerRun=4.8 roundTime=210   # 48 bot rounds, seed 5, two settings changed
 node tools/online.mjs socket                         # two real browsers (needs Playwright)
 ```
 

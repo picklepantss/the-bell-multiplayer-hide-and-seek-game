@@ -31,6 +31,8 @@
     <p>One of you wears the mask and counts to twenty. The other three hide.</p>
     <p>Get tagged and you wait in the old aviary, beside the bell. Anyone still free can creep in and pull the rope. It takes about a second, everybody hears it, and every captive goes free.</p>
     <p>When four minutes are up, each Hider scores a point for every Hider still free, so a friend left in the aviary costs you too. The Seeker scores a point for each captive. Catch all three and the round ends at once. Everyone takes a turn in the mask.</p>
+    <p>After a while, home opens. A Hider who touches the bell post without being caught wins an extra point, once a round. The Seeker hears you do it.</p>
+    <p>You can giggle to tease the Seeker or draw them away from a friend. If the Seeker comes very close, a laugh starts to rise by itself. Keep still and you can hold it in.</p>
     <p>Walk and you’re quiet. Run and you’re heard. Crouch and you can slip through the low holes. You only see somebody if your character could, so peering round corners with the camera won’t help you.</p>
     <dl id="keys"></dl><button class="back">Back</button></section>
   <section id="p-set" class="panel" hidden><h2>Settings</h2><label for="s-vol">Sound</label><input id="s-vol" type="range" min="0" max="1" step=".05"><label for="s-sens">Look speed</label><input id="s-sens" type="range" min=".3" max="2.2" step=".05"><button class="back">Back</button></section>
@@ -41,7 +43,7 @@
   <p id="say" role="status"></p><p id="count"></p><p id="hint"></p><div id="prompt" hidden><span id="ptext"></span><i id="pull"></i></div>
 </div>
 <div id="card" hidden></div>
-<div id="pads" hidden><div id="stick"><i></i></div><button id="t-act" aria-label="Act"></button><button id="t-door" aria-label="Open or close"></button><button id="t-crouch" aria-label="Crouch"><svg viewBox="0 0 24 24"><path d="M4 9l8 7 8-7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><button id="t-pause" hidden aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+<div id="pads" hidden><div id="stick"><i></i></div><button id="t-act" aria-label="Act"></button><button id="t-door" aria-label="Open or close"></button><button id="t-call" aria-label="Giggle or call"><svg viewBox="0 0 24 24"><path d="M5 11c1 6 13 6 14 0zM7 7h.1M17 7h.1" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button id="t-crouch" aria-label="Crouch"><svg viewBox="0 0 24 24"><path d="M4 9l8 7 8-7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><button id="t-pause" hidden aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
 <div id="pause" hidden><button id="b-resume">Back to the garden</button><button id="b-pset">Settings</button><button id="b-leave">Go home</button></div>
 <div id="load"><p>The Bell</p><i id="bar"></i><small id="loadmsg">Lighting the lanterns</small></div>
 <script type="module" src="client/main.js"></script>

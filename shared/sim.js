@@ -4,6 +4,7 @@ import { CFG } from './config.js';
 import { GARDEN as G, BELL, CAGE } from './garden.js';
 import { movePlayer, canSee, surfaceAt, bushAt, defaultDyn, blocked, support } from './world.js';
 import { Bot } from './bots.js';
+import { Tale } from './tale.js';
 
 export const CHARACTERS = ['pip', 'bramble', 'odie', 'fitch'];
 export const NAMES = { pip: 'Pip', bramble: 'Bramble', odie: 'Odie', fitch: 'Fitch' };
@@ -18,33 +19,34 @@ export class Game {
     this.players = CHARACTERS.map((ch, i) => ({
       id: i, char: ch, name: NAMES[ch], bot: true, state: 'free', x: G.start.hiders[i % 3].x, y: 0, z: G.start.hiders[i % 3].z, vx: 0, vy: 0, vz: 0, yaw: 0,
       crouch: false, ground: true, score: 0, stride: 0, stateT: 0, immune: 0, tagCd: 0, pause: 0, act: false, actPrev: false, tagN: 0, cmds: [], seq: 0, budget: 0.2,
-      hist: [], stats: { rescues: 0, tags: 0, free: 0 }, last: { mx: 0, mz: 0 }, rustle: 0, still: 0,
+      hist: [], stats: { rescues: 0, tags: 0, free: 0 }, last: { mx: 0, mz: 0 }, rustle: 0, still: 0, callN: null, callCd: 0, tickle: 0, far: false, home: false,
     }));
-    this.bots = this.players.map(p => new Bot(this, p));
+    this.tale = new Tale(this); this.homeOpen = false; this.bots = this.players.map(p => new Bot(this, p));
   }
   role(p) { return p.id === this.seeker ? 'seeker' : 'hider'; }
   get hiders() { return this.players.filter(p => p.id !== this.seeker); }
 
   // ---- seats ----
-  sit(i, name) { const p = this.players[i]; p.bot = false; p.name = (name || NAMES[p.char]).slice(0, 14); p.cmds.length = 0; p.seq = 0; p.budget = 0.3; p.tagN = 0; }
+  sit(i, name) { const p = this.players[i]; p.bot = false; p.name = (name || NAMES[p.char]).slice(0, 14); p.cmds.length = 0; p.seq = 0; p.budget = 0.3; p.tagN = 0; p.callN = null; }
   leave(i) { const p = this.players[i]; p.bot = true; p.name = NAMES[p.char]; p.act = false; this.bots[i].reset(); }
 
   // ---- rounds ----
-  start() { this.round = 0; this.first = Math.floor(this.rng() * 4); for (const p of this.players) { p.score = 0; p.stats = { rescues: 0, tags: 0, free: 0 }; } this.beginRound(); }
+  start() { this.round = 0; this.shut = this.lockUp(); this.first = Math.floor(this.rng() * 4); for (const p of this.players) { p.score = 0; p.stats = { rescues: 0, tags: 0, free: 0 }; } this.beginRound(); }
+  lockUp() { if (Number.isInteger(this.cfg.shut)) return this.cfg.shut; const w = G.wings.map((_, i) => i), n = Math.max(0, Math.min(4, this.cfg.wingsShut)); let m = 0; while (w.length > 4 - n) m |= 1 << w.splice(Math.floor(this.rng() * w.length), 1)[0]; return m; }
   startWith(seeker) { this.start(); this.first = seeker; this.beginRound(); }
   beginRound() {
     this.seeker = (this.first + this.round) % 4; this.phase = 'hide'; this.left = this.cfg.hideTime; this.result = null;
-    this.dyn = defaultDyn(); this.bell = { ring: 0, by: -1, last: -99 }; let h = 0;
+    this.dyn = { ...defaultDyn(), shut: this.shut || 0 }; this.bell = { ring: 0, by: -1, last: -99 }; let h = 0;
     for (const p of this.players) {
       const s = p.id === this.seeker ? G.start.seeker : G.start.hiders[h++];
-      Object.assign(p, { state: 'free', x: s.x, y: support(s.x, s.z, 0.3, this.dyn), z: s.z, yaw: s.yaw, vx: 0, vy: 0, vz: 0, crouch: false, ground: true, immune: 0, tagCd: 0, pause: 0, stride: 0, stateT: 0, act: false, actPrev: false }); p.hist.length = 0;
+      Object.assign(p, { state: 'free', x: s.x, y: support(s.x, s.z, 0.3, this.dyn), z: s.z, yaw: s.yaw, vx: 0, vy: 0, vz: 0, crouch: false, ground: true, immune: 0, tagCd: 0, pause: 0, stride: 0, stateT: 0, act: false, actPrev: false, callCd: 0, tickle: 0, far: false, home: false }); p.hist.length = 0;
     }
-    this.bots.forEach(b => b.reset()); this.emit('round', { n: this.round });
+    this.homeOpen = false; this.tale.begin(); this.bots.forEach(b => b.reset()); this.emit('round', { n: this.round });
   }
   endRound(all) {
     const held = this.hiders.filter(p => p.state !== 'free').length, free = 3 - held;
     this.players[this.seeker].score += held; for (const p of this.hiders) { p.score += free; if (p.state === 'free') p.stats.free++; }
-    this.result = { held, free, all: !!all, seeker: this.seeker }; this.phase = 'roundEnd'; this.left = this.cfg.roundEndTime; this.emit('end', { held, free, all: !!all });
+    this.result = { held, free, all: !!all, seeker: this.seeker, ...this.tale.finish() }; this.phase = 'roundEnd'; this.left = this.cfg.roundEndTime; this.emit('end', { held, free, all: !!all });
   }
 
   // ---- things that happen, and how far they carry ----
@@ -57,7 +59,7 @@ export class Game {
   command(i, c) {
     const p = this.players[i]; if (p.bot || !c || !Number.isFinite(c.q) || (p.seqIn !== undefined && c.q <= p.seqIn)) return;
     const n = v => Number.isFinite(+v) ? +v : 0; p.seqIn = c.q;
-    p.cmds.push({ q: c.q, dt: Math.min(0.1, Math.max(0, n(c.d))), mx: Math.max(-1, Math.min(1, n(c.x))), mz: Math.max(-1, Math.min(1, n(c.z))), run: !!c.r, crouch: !!c.c, act: !!c.a, tag: n(c.t), lag: Math.min(this.cfg.rewindMax, Math.max(0, n(c.v))) });
+    p.cmds.push({ q: c.q, dt: Math.min(0.1, Math.max(0, n(c.d))), mx: Math.max(-1, Math.min(1, n(c.x))), mz: Math.max(-1, Math.min(1, n(c.z))), run: !!c.r, crouch: !!c.c, act: !!c.a, tag: n(c.t), call: n(c.g), lag: Math.min(this.cfg.rewindMax, Math.max(0, n(c.v))) });
     if (p.cmds.length > 40) p.cmds.splice(0, p.cmds.length - 40);
   }
   frozen(p) { return p.state === 'caught' || p.pause > 0 || this.phase === 'roundEnd' || this.phase === 'matchEnd'; }
@@ -67,7 +69,7 @@ export class Game {
     if (this.phase !== 'lobby') { this.left -= dt; if (this.left <= 0) this.advance(); }
     const playing = this.phase === 'hide' || this.phase === 'seek';
     for (const p of this.players) {
-      p.immune = Math.max(0, p.immune - dt); p.tagCd = Math.max(0, p.tagCd - dt); p.pause = Math.max(0, p.pause - dt);
+      p.immune = Math.max(0, p.immune - dt); p.tagCd = Math.max(0, p.tagCd - dt); p.pause = Math.max(0, p.pause - dt); p.callCd = Math.max(0, p.callCd - dt);
       if (p.bot) { const c = this.bots[p.id].think(dt); this.apply(p, c, dt); }
       else { // a client may spend real time, never more: no speeding, however fast it sends
         p.budget = Math.min(0.35, p.budget + dt * 1.02);
@@ -77,6 +79,7 @@ export class Game {
       p.hist.push({ t: this.t, x: p.x, y: p.y, z: p.z }); if (p.hist.length > 12) p.hist.shift();
     }
     if (playing) this.ringing(dt);
+    if (this.phase === 'seek') { this.tickling(dt); this.homing(); this.tale.tick(dt); }
     if (this.phase === 'seek' && this.hiders.every(p => p.state !== 'free')) this.endRound(true);
   }
   advance() {
@@ -99,6 +102,30 @@ export class Game {
     // hands
     p.act = c.act && !frozen; if (p.act && !p.actPrev) this.interact(p); p.actPrev = c.act;
     if (c.tag !== undefined && c.tag !== p.tagN) { p.tagN = c.tag; if (seeker && !frozen && this.phase === 'seek' && p.tagCd <= 0) this.tag(p, c.lag || 0); }
+    if (c.call !== undefined && c.call !== p.callN) { const first = p.callN === null && !p.bot; p.callN = c.call; if (!first && !frozen) this.call(p); }
+  }
+
+  // Giving yourself away, on purpose. A Hider giggles, a captive rattles the bars, the Seeker hums.
+  call(p) {
+    const seeker = p.id === this.seeker; if (p.callCd > 0 || !(this.phase === 'seek' || (this.phase === 'hide' && !seeker))) return; p.callCd = this.cfg.callCooldown; p.tickle = 0;
+    if (p.state === 'jailed') this.noise('rattle', p, this.cfg.hearRattle); else if (seeker) this.noise('hum', p, this.cfg.hearHum); else { this.noise('giggle', p, this.cfg.hearGiggle); this.tale.teased(p); }
+  }
+  // And not on purpose. Keep still and you can hold it in for a good while; creep about and you can't.
+  tickling(dt) {
+    const s = this.players[this.seeker], C = this.cfg;
+    for (const p of this.hiders) {
+      const d = dist(p, s) + Math.abs(p.y - s.y) * 2, sp = Math.hypot(p.vx, p.vz), near = p.state === 'free' && !p.immune && d < C.tickleReach && sp < 3.2 && s.pause <= 0;
+      p.tickle = Math.max(0, p.tickle + dt * (near ? (1.15 - d / C.tickleReach) * (p.still > 0.35 ? C.tickleStill : C.tickleMove) : -C.tickleFade));
+      if (p.tickle >= 1) { p.tickle = 0.3; this.noise('snort', p, C.hearSnort); this.tale.snorted(p); }
+    }
+  }
+  // Home: once it opens, reach the bell post uncaught. Everybody hears you shout it.
+  homing() {
+    if (!this.homeOpen && this.left <= this.cfg.roundTime - this.cfg.homeAfter) { this.homeOpen = true; this.emit('open'); }
+    for (const p of this.hiders) {
+      if (p.state !== 'free') continue; const d = Math.hypot(p.x - BELL.x, p.z - BELL.z); if (d > this.cfg.homeAway || p.y < -1) p.far = true;
+      if (this.homeOpen && p.far && !p.home && this.nearBell(p)) { p.home = true; p.score += this.cfg.homePoints; this.tale.homed(p); this.emit('home', { who: p.id, x: r2(p.x), y: r2(p.y), z: r2(p.z) }); }
+    }
   }
 
   nearBell(p) { return p.state === 'free' && p.id !== this.seeker && p.y < 1 && Math.hypot(p.x - BELL.x, p.z - BELL.z) < this.cfg.ringReach; }
@@ -116,7 +143,7 @@ export class Game {
     if (!r || this.t - B.last < this.cfg.ringCooldown) { B.ring = Math.max(0, B.ring - dt * 2); if (!B.ring) B.by = -1; return; }
     if (B.by !== r.id) { B.ring = 0; B.by = r.id; this.noise('rope', r, 9); } B.ring += dt; if (B.ring < this.cfg.ringTime) return;
     B.ring = 0; B.by = -1; B.last = this.t; const freed = this.phase === 'seek' ? this.players.filter(p => p.state === 'jailed') : [];
-    for (const p of freed) { p.state = 'free'; p.immune = this.cfg.scatterTime; } r.stats.rescues += freed.length;
+    for (const p of freed) { p.state = 'free'; p.immune = this.cfg.scatterTime; } r.stats.rescues += freed.length; this.tale.rang(r, freed);
     this.updateCage(); this.emit('bell', { who: r.id, freed: freed.map(p => p.id), x: BELL.x, z: BELL.z });
   }
   // A tag is judged against where the target was on the Seeker's own screen
@@ -129,7 +156,7 @@ export class Game {
       if (!canSee(p, { ...at, crouch: q.crouch }, this.dyn)) continue; best = q; bd = d;
     }
     this.noise('swipe', p, 6, { hit: best ? best.id : -1 }); if (!best) return;
-    best.state = 'caught'; best.stateT = this.cfg.caughtTime; best.vx = best.vz = 0; p.pause = this.cfg.tagPause; p.vx = p.vz = 0; p.stats.tags++;
+    best.state = 'caught'; best.stateT = this.cfg.caughtTime; best.vx = best.vz = 0; p.pause = this.cfg.tagPause; p.vx = p.vz = 0; p.stats.tags++; this.tale.caught(best);
     this.emit('caught', { who: best.id, by: p.id, x: r2(best.x), y: r2(best.y), z: r2(best.z) });
   }
   jail(p) {
@@ -147,15 +174,15 @@ export class Game {
     for (const p of this.players) {
       if (p === me) continue; const hush = this.phase === 'hide' && me.id === this.seeker;
       // to those in the aviary, fellow captives are always beside you
-      if (all || (!hush && (canSee(me, p, this.dyn) || (me.state === 'jailed' && p.state === 'jailed')))) o.push([p.id, r2(p.x), r2(p.y), r2(p.z), r2(p.yaw % (Math.PI * 2)), (p.crouch ? 1 : 0) | (p.immune > 0 ? 2 : 0) | (p.ground ? 0 : 4) | (this.bell.by === p.id ? 8 : 0), r2(Math.hypot(p.vx, p.vz))]);
+      if (all || (!hush && (canSee(me, p, this.dyn) || (me.state === 'jailed' && p.state === 'jailed')))) o.push([p.id, r2(p.x), r2(p.y), r2(p.z), r2(p.yaw % (Math.PI * 2)), (p.crouch ? 1 : 0) | (p.immune > 0 ? 2 : 0) | (p.ground ? 0 : 4) | (this.bell.by === p.id ? 8 : 0) | (p.tickle > 0.45 ? 16 : 0), r2(Math.hypot(p.vx, p.vz))]);
     }
     const hush = this.phase === 'hide' && me.id === this.seeker;
     const ev = this.events.filter(e => this.t - e.t < 0.6 && !(hush && e.at) && (this.audible(e, me) || e.who === i)).map(({ radius, t, at, ...e }) => at ? { ...e, x: r2(at.x), y: r2(at.y), z: r2(at.z) } : e).slice(-24);
     return {
       T: r2(this.t), ph: this.phase, L: r2(Math.max(0, this.left)), rd: this.round, sk: this.seeker, q: me.seq, i,
       me: { x: r3(me.x), y: r3(me.y), z: r3(me.z), vx: r3(me.vx), vy: r3(me.vy), vz: r3(me.vz), yaw: r3(me.yaw), crouch: me.crouch, ground: me.ground, pause: r2(me.pause), immune: r2(me.immune), cd: r2(me.tagCd) },
-      st: this.players.map(p => p.state === 'free' ? 0 : p.state === 'caught' ? 1 : 2), sc: this.players.map(p => p.score), dy: [this.dyn.doors, this.dyn.cage ? 1 : 0, this.dyn.gate ? 1 : 0],
-      b: canSee(me, { x: BELL.x, y: 0.3, z: BELL.z }, this.dyn) || this.bell.by === i ? r2(this.bell.ring / this.cfg.ringTime) : 0, o, ev, res: this.result, who: this.players.map(p => [p.name, p.bot ? 1 : 0]), stt: this.phase === 'matchEnd' ? this.players.map(p => p.stats) : undefined,
+      st: this.players.map(p => p.state === 'free' ? 0 : p.state === 'caught' ? 1 : 2), sc: this.players.map(p => p.score), dy: [this.dyn.doors, this.dyn.cage ? 1 : 0, this.dyn.gate ? 1 : 0, this.dyn.shut], hm: this.players.reduce((m, p) => m | (p.home ? 1 << p.id : 0), 0) | (this.homeOpen ? 16 : 0), tk: r2(me.tickle),
+      b: canSee(me, { x: BELL.x, y: 0.3, z: BELL.z }, this.dyn) || this.bell.by === i ? r2(this.bell.ring / this.cfg.ringTime) : 0, o, ev, res: this.phase === 'roundEnd' ? this.result : null, who: this.players.map(p => [p.name, p.bot ? 1 : 0]), stt: this.phase === 'matchEnd' ? this.players.map(p => p.stats) : undefined,
     };
   }
 }

@@ -63,12 +63,22 @@ export async function buildWorld(scene, base, progress = () => {}) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Int16Array(b64(c.p)), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Int16Array(b64(c.u)), 2)); g.setAttribute('light', new THREE.BufferAttribute(new Uint8Array(b64(c.l)), 4, true)); g.setIndex(new THREE.BufferAttribute(c.b === 4 ? new Uint32Array(b64(c.i)) : new Uint16Array(b64(c.i)), 1)); g.computeBoundingSphere();
     const m = new THREE.Mesh(g, mat(c.m)); m.scale.setScalar(1 / J.scale); if (c.m === 'glass') m.renderOrder = 5; if (c.m === 'spray') m.renderOrder = 6; (c.n ? dyn[c.n] : root).add(m); m.updateMatrix(); m.matrixAutoUpdate = false; c.p = c.u = c.l = c.i = null;
   }
+  // Railings across the gardens that are shut tonight, in the same ironwork as the north gate
+  const rails = G.rails.map(r => {
+    const L = Math.hypot(r.x1 - r.x0, r.z1 - r.z0), n = Math.max(1, Math.round(L / 2.1)), ux = (r.x1 - r.x0) / L, uz = (r.z1 - r.z0) / L, P = [[], []], T2 = [[], []], C = [[], []], I = [[], []];
+    const lit = (x, y, z) => { const c = [.27, .30, .40]; for (const l of G.lamps) { const d = Math.hypot(l.x - x, l.y - y, l.z - z); if (d < l.range) { const i = l.i * (1 - d / l.range) ** 1.5 * .8; c[0] += i; c[1] += i * .64; c[2] += i * .3; } } return c.map(v => Math.min(255, v * 255)); };
+    const quad = (k, v, uv) => { const b = P[k].length / 3; v.forEach((p, i) => { P[k].push(...p); T2[k].push(...uv[i]); C[k].push(...lit(...p), 0); }); I[k].push(b, b + 1, b + 2, b, b + 2, b + 3); }, at = (s, y, o = 0) => [r.x0 + ux * s - uz * o, y, r.z0 + uz * s + ux * o];
+    const boxy = (s, y0, y1, w) => { const c = [[-w, -w], [w, -w], [w, w], [-w, w]]; c.forEach((a, i) => { const b = c[(i + 1) % 4]; quad(1, [at(s + b[0], y0, b[1]), at(s + a[0], y0, a[1]), at(s + a[0], y1, a[1]), at(s + b[0], y1, b[1])], [[0, 0], [100, 0], [100, 600], [0, 600]]); }); quad(1, c.map(a => at(s + a[0], y1, a[1])).reverse(), [[0, 0], [100, 0], [100, 100], [0, 100]]); };
+    for (let i = 0; i < n; i++) { const a = L * i / n, b = L * (i + 1) / n; quad(0, [at(a, .04), at(b, .04), at(b, r.h), at(a, r.h)], [[0, 0], [1024, 0], [1024, 1024], [0, 1024]]); } for (let i = 0; i <= n; i++) boxy(L * i / n, 0, r.h + .12, .055); boxy(L / n * .5, .98, 1.16, .07); // and a padlock
+    const g = new THREE.Group(); ['ironwork', 'iron'].forEach((m, k) => { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P[k], 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(T2[k].map(v => v * J.uv / 1024), 2)); q.setAttribute('light', new THREE.BufferAttribute(new Uint8Array(C[k]), 4, true)); q.setIndex(I[k]); g.add(new THREE.Mesh(q, mat(m))); }); g.visible = false; root.add(g); return g;
+  });
   progress(0.95);
   // sky
   const sky = new THREE.Mesh(new THREE.SphereGeometry(150, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { map: { value: T.sky }, fogC: U.fogC }, vertexShader: 'varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'uniform sampler2D map; uniform vec3 fogC; varying vec3 vP; void main(){ vec3 d=normalize(vP); float u=atan(d.z,d.x)/6.2831853+1.0; vec2 q=vec2(u,clamp(d.y*.96+.03,0.002,.998)); vec3 c=texture2D(map,q,-6.).rgb; gl_FragColor=vec4(mix(fogC,c,smoothstep(-.02,.16,d.y)),1.); }' })); sky.renderOrder = -10; sky.frustumCulled = false; scene.add(sky);
   // small honest halos round the lanterns, and what lives near them
   const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'), gr = x.createRadialGradient(32, 32, 1, 32, 32, 32); gr.addColorStop(0, 'rgba(255,214,130,.9)'); gr.addColorStop(.18, 'rgba(255,170,70,.36)'); gr.addColorStop(.5, 'rgba(255,130,40,.09)'); gr.addColorStop(1, 'rgba(255,120,40,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); const halo = new THREE.CanvasTexture(cv); halo.colorSpace = THREE.NoColorSpace;
   const lamps = G.lamps.map((l, i) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .8, fog: false })); s.position.set(l.x, l.y - .02, l.z); s.userData = { b: 1.35 * (.7 + .3 * l.i), k: i * 1.7 }; root.add(s); return s; });
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false })); glow.position.set(G.bell.x, G.bell.y + .1, G.bell.z); glow.scale.setScalar(5.2); root.add(glow); // home is open
   const N = 90, fp = new Float32Array(N * 3), fs = new Float32Array(N * 2); const homes = [[-20, 18, 11], [21, -8, 9], [-22, -20, 8], [-22, -4, 8], [5, 24, 7], [28, 16, 6], [0, -16, 8]];
   for (let i = 0; i < N; i++) { const h = homes[i % homes.length], a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * h[2]; fp.set([h[0] + Math.cos(a) * r, .4 + Math.random() * 1.8, h[1] + Math.sin(a) * r], i * 3); fs.set([Math.random() * 6.28, .5 + Math.random()], i * 2); }
   const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.BufferAttribute(fp, 3)); fg.setAttribute('seed', new THREE.BufferAttribute(fs, 2));
@@ -77,10 +87,12 @@ export async function buildWorld(scene, base, progress = () => {}) {
   const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(lp, 3)); lg.setAttribute('seed', new THREE.BufferAttribute(ls, 2));
   const falling = new THREE.Points(lg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ...U, px: flies.material.uniforms.px }, vertexShader: 'attribute vec2 seed; uniform float time; uniform float px; varying float r; varying float a; void main(){ vec3 p=position; float t=fract((time*.09*seed.y+seed.x)); p.y=3.*(1.-t); p.x+=sin(t*18.+seed.x)*.5+t*1.2; p.z+=cos(t*13.+seed.x)*.4; r=t*30.+seed.x; a=step(p.y,2.9)*smoothstep(0.,.05,1.-t); vec4 v=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*v; gl_PointSize=clamp(px*34./-v.z,1.,20.); }', fragmentShader: 'varying float r; varying float a; void main(){ vec2 q=gl_PointCoord-.5; q=mat2(cos(r),-sin(r),sin(r),cos(r))*q; if(abs(q.y)>.17*(1.-abs(q.x)*2.)||a<.5) discard; gl_FragColor=vec4(vec3(.42,.30,.14)*(.7+.5*sin(r*2.)),1.); }' })); falling.frustumCulled = false; root.add(falling);
   return {
-    root, dyn, T, sky,
+    root, dyn, T, sky, home: 0,
+    shut(m) { G.rails.forEach((r, i) => { rails[i].visible = !!(r.mask & m); }); },
     update(t, cam, px) {
       U.time.value = t; sky.position.copy(cam.position); flies.material.uniforms.px.value = px;
       for (const s of lamps) { const f = 1 + .07 * Math.sin(t * 7 + s.userData.k) + .05 * Math.sin(t * 13.3 + s.userData.k * 2); s.scale.setScalar(s.userData.b * f); }
+      glow.material.opacity = this.home * (.62 + .12 * Math.sin(t * 2.2)); glow.visible = this.home > .01;
       if (dyn.swing) dyn.swing.rotation.x = Math.sin(t * 1.15) * .1 + Math.sin(t * .31) * .05;
     },
   };

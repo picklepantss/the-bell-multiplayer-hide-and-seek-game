@@ -47,14 +47,14 @@ export class Room {
       this.r.onPeers(c => { if (this.dead) return; const h = c.peers.find(p => p.presence.h); const self = c.peers.find(p => p.sameTab); if (h && self) { if (!this.ok) { this.ok = true; this.heard = performance.now(); clearTimeout(this.wait); this.onready?.(this.code); } const v = h.presence.v?.[self.peer]; if (v === 'full') { this.dead = true; this.onfail?.('That garden already has four.'); this.r.leave(); } else if (v && v.T !== this.last) { this.last = v.T; this.heard = performance.now(); this.onview(v); } }  }, () => this.onfail?.('The connection was lost.'));
     }
   }
-  unpack(c) { return Array.isArray(c) ? c.map(a => Array.isArray(a) ? { q: a[0], d: a[1], x: a[2], z: a[3], r: a[4] & 1, c: a[4] & 2, a: a[4] & 4, t: a[5], v: a[6] } : null) : []; }
+  unpack(c) { return Array.isArray(c) ? c.map(a => Array.isArray(a) ? { q: a[0], d: a[1], x: a[2], z: a[3], r: a[4] & 1, c: a[4] & 2, a: a[4] & 4, t: a[5], v: a[6], g: a[7] } : null) : []; }
   publish() {
     const v = {}, ids = [...this.s.clients.keys()].filter(k => k !== 'me'); let ev = 7, txt; const views = ids.map(k => [k, this.s.view(k)]);
     do { for (const [k, w] of views) { w.ev = w.ev.slice(-ev); v[k] = w; } txt = JSON.stringify(v).length; ev--; } while (txt > 3700 && ev >= 0); for (const p of this.full) v[p] = 'full'; this.r.presence({ h: 1, v }).catch(() => {});
   }
   send(m) {
     if (this.hosting) { this.s?.message('me', m); return; } if (m.char) { this.me = { ...this.me, char: m.char }; this.r?.presence({ g: this.me }); }
-    if (m.c && this.r) { for (const c of m.c) this.cmds.push([c.q, c.d, +c.x.toFixed(2), +c.z.toFixed(2), (c.r ? 1 : 0) | (c.c ? 2 : 0) | (c.a ? 4 : 0), c.t, c.v]); if (this.cmds.length > 36) this.cmds.splice(0, this.cmds.length - 36); this.r.presence({ c: this.cmds.slice() }).catch(() => {}); }
+    if (m.c && this.r) { for (const c of m.c) this.cmds.push([c.q, c.d, +c.x.toFixed(2), +c.z.toFixed(2), (c.r ? 1 : 0) | (c.c ? 2 : 0) | (c.a ? 4 : 0), c.t, c.v, c.g]); if (this.cmds.length > 36) this.cmds.splice(0, this.cmds.length - 36); this.r.presence({ c: this.cmds.slice() }).catch(() => {}); }
   }
   frame() { // a host who has gone quiet: shut laptop, locked phone, or just home for tea
     if (!this.ok || this.dead) return; const q = performance.now() - this.heard; if (q > 10000) { this.close(); this.onfail?.('Your host has gone home.'); } else if (q > 2500) this.onnote?.('Waiting for your host…');

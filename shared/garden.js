@@ -275,9 +275,22 @@ door('greenhouse-west', 13.5, 20.0, -90, 1.6, 2.1, 100, { k: 'glassdoor', see: 1
 door('north-gate', 2.6, -9, 0, 2.4, 2.2, 95, { k: 'irongate', see: 1, open: true });
 door('house', -0.75, -26.75, 0, 1.5, 2.05, 100, { k: 'house', locked: true });
 
+// ---- the outer gardens ------------------------------------------------
+// The whole estate is too much ground for four. Each evening some of these are
+// railed off, so people keep crossing paths and the next evening is a new shape.
+// The courtyard, parterre, maze, shed yard and tunnels are always open.
+export const WINGS = [{ id: 'kitchen', name: 'the kitchen garden', at: [-20, -18.6] }, { id: 'orchard', name: 'the orchard', at: [-20, 18.5] }, { id: 'fountain', name: 'the fountain garden', at: [17, -9] }, { id: 'greenhouse', name: 'the greenhouse', at: [17.5, 15] }];
+const K = 1, O = 2, F = 4, GH = 8;
+export const RAILS = [ // [x0, z0, x1, z1, shut when any of these is]
+  [-27.2, -13.8, -25.3, -13.8, K], [-15.6, -13.8, -13.6, -13.8, K], [-16.9, -26.5, -16.9, -19.2, K], [-16.9, -19.2, -13.2, -19.2, K], // leaves the foot of the balcony stairs open
+  [-29.6, 7, -28.4, 7, O], [-19.2, 7, -17.2, 7, O], [-8.5, 17, -8.5, 19, O], [-8.5, 27.4, -8.5, 29, O], [-12.6, 7.3, -12.6, 12.8, O], [-12.6, 12.8, -8.8, 12.8, O],
+  [12.4, -14.6, 12.4, -12.6, F], [12.4, -7, 12.4, -4.6, F], [15.2, -26.5, 15.2, -20.85, F], [16, 3.7, 18, 3.7, F | GH], [29.2, 3.7, 30.8, 3.7, F | GH],
+  [14.8, 4.05, 14.8, 9.95, GH], [13.3, 18.3, 13.3, 20.1, GH], [13.5, 22.6, 13.5, 30, GH],
+].map(([x0, z0, x1, z1, mask]) => ({ x0, z0, x1, z1, mask, h: 2.3 }));
+
 // ---- where rounds begin ------------------------------------------------
 export const START = {
-  hiders: [{ x: -1.8, z: 2.6, yaw: 0 }, { x: 0.6, z: 3.4, yaw: 0 }, { x: 3.0, z: 2.6, yaw: 0 }],
+  hiders: [{ x: -3.0, z: 3.0, yaw: -0.5 }, { x: -4.6, z: 1.4, yaw: -0.8 }, { x: 3.4, z: -1.9, yaw: 2.2 }],
   seeker: { x: 0, z: -29.2, yaw: Math.PI }, // counting, nose to the wall
   gate: { x: 0, z: -25.6 },
 };
@@ -303,4 +316,4 @@ export const LANDMARKS = { bell: BELL, cage: CAGE };
   }
 })();
 
-export const GARDEN = { bounds: BOUNDS, solids, floors, holes, bushes, props, lamps, doors, paint, spots, tunnels, bell: BELL, cage: CAGE, start: START, jail: JAIL, entries: ENTRIES, tunnelY: TY };
+export const GARDEN = { bounds: BOUNDS, solids, floors, holes, bushes, props, lamps, doors, paint, spots, tunnels, wings: WINGS, rails: RAILS, bell: BELL, cage: CAGE, start: START, jail: JAIL, entries: ENTRIES, tunnelY: TY };
