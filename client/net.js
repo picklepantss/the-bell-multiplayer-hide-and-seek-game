@@ -4,7 +4,7 @@
 //   Room   - on a shared claude.ai page, one friend's browser is the authority
 import { Session, TICK } from '../shared/session.js';
 // Filled in by tools/build.mjs: empty means the server this page came from, 'none' means bots only
-export const SERVER = document.querySelector('meta[name="bell-server"]')?.content || '';
+export const SERVER = document.querySelector('meta[name="bell-server"]')?.content || (location.hostname.endsWith('.github.io') ? 'none' : ''); // Pages can't run a server, whichever way it was deployed
 const uid = n => Array.from({ length: n }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random() * 24)]).join('');
 
 // Timers that keep going when a host switches tabs
